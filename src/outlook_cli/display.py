@@ -4,6 +4,7 @@ import html
 import re
 
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 
@@ -33,11 +34,11 @@ def _looks_like_html(text: str) -> bool:
 
 
 def print_error(msg: str) -> None:
-    console.print(f"[bold red]Error:[/] {msg}")
+    console.print(f"[bold red]Error:[/] {escape(msg)}")
 
 
 def print_success(msg: str) -> None:
-    console.print(f"[bold green]OK:[/] {msg}")
+    console.print(f"[bold green]OK:[/] {escape(msg)}")
 
 
 # ── Mail ───────────────────────────────────────────────────────
@@ -62,19 +63,25 @@ def print_mail_table(messages: list) -> None:
         imp = "[bold red]![/]" if str(importance).lower() == "high" else ""
         att = "📎" if has_attachments else ""
 
-        sender = str(msg.sender) if msg.sender else ""
+        sender = escape(str(msg.sender)) if msg.sender else ""
         date = msg.received.strftime("%Y-%m-%d %H:%M") if msg.received else ""
         table.add_row(
-            status, imp, att, sender, msg.subject or "", date, msg.object_id or ""
+            status,
+            imp,
+            att,
+            sender,
+            escape(msg.subject or ""),
+            date,
+            escape(msg.object_id or ""),
         )
 
     console.print(table)
 
 
 def print_mail_detail(msg) -> None:
-    sender = str(msg.sender) if msg.sender else "Unknown"
-    to_list = ", ".join(str(r) for r in (msg.to or []))
-    cc_list = ", ".join(str(r) for r in (msg.cc or []))
+    sender = escape(str(msg.sender)) if msg.sender else "Unknown"
+    to_list = escape(", ".join(str(r) for r in (msg.to or [])))
+    cc_list = escape(", ".join(str(r) for r in (msg.cc or [])))
     date = msg.received.strftime("%Y-%m-%d %H:%M") if msg.received else ""
 
     header = f"[bold]From:[/] {sender}\n" f"[bold]To:[/] {to_list}\n"
@@ -87,9 +94,13 @@ def print_mail_detail(msg) -> None:
         body = _strip_html(body)
 
     console.print(
-        Panel(header, title=msg.subject or "(no subject)", border_style="blue")
+        Panel(
+            header,
+            title=escape(msg.subject or "(no subject)"),
+            border_style="blue",
+        )
     )
-    console.print(body)
+    console.print(body, markup=False, highlight=False)
 
 
 # ── Calendar ───────────────────────────────────────────────────
@@ -112,6 +123,7 @@ def print_event_table(events: list) -> None:
             if isinstance(ev.location, dict)
             else str(ev.location or "")
         )
+        location = escape(location)
 
         info_parts = []
         if getattr(ev, "is_all_day", False):
@@ -121,7 +133,12 @@ def print_event_table(events: list) -> None:
         info = ", ".join(info_parts)
 
         table.add_row(
-            ev.subject or "", start, end, location, info, ev.object_id or ""
+            escape(ev.subject or ""),
+            start,
+            end,
+            location,
+            info,
+            escape(ev.object_id or ""),
         )
 
     console.print(table)
@@ -142,7 +159,7 @@ def _format_attendee(att) -> str:
     label = f"{name} <{address}>" if name and address else name or address or "?"
     if status:
         label += f" ({status})"
-    return label
+    return escape(label)
 
 
 def print_event_detail(event) -> None:
@@ -157,7 +174,7 @@ def print_event_detail(event) -> None:
     header = (
         f"[bold]Start:[/] {start}\n"
         f"[bold]End:[/] {end}\n"
-        f"[bold]Location:[/] {location}"
+        f"[bold]Location:[/] {escape(location)}"
     )
 
     organizer = getattr(event, "organizer", None)
@@ -171,7 +188,7 @@ def print_event_detail(event) -> None:
             )
         else:
             org_display = str(organizer)
-        header += f"\n[bold]Organizer:[/] {org_display}"
+        header += f"\n[bold]Organizer:[/] {escape(org_display)}"
 
     is_all_day = getattr(event, "is_all_day", False)
     if is_all_day:
@@ -179,7 +196,7 @@ def print_event_detail(event) -> None:
 
     recurrence = getattr(event, "recurrence", None)
     if recurrence is not None:
-        header += f"\n[bold]Recurring:[/] {recurrence}"
+        header += f"\n[bold]Recurring:[/] {escape(str(recurrence))}"
 
     attendees = getattr(event, "attendees", []) or []
     if attendees:
@@ -192,6 +209,10 @@ def print_event_detail(event) -> None:
         body = _strip_html(body)
 
     console.print(
-        Panel(header, title=event.subject or "(no subject)", border_style="green")
+        Panel(
+            header,
+            title=escape(event.subject or "(no subject)"),
+            border_style="green",
+        )
     )
-    console.print(body)
+    console.print(body, markup=False, highlight=False)
